@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solar water pumping monitor</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e9eef1;--panel:#fff;--ink:#12232e;--muted:#5d7380;--line:#c9d4da;--water:#1f7fb5;--sun:#c98200;--ok:#1e8a5a;--crit:#c8352b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans",system-ui,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;line-height:1.4}
+header{background:var(--ink);color:#fff;padding:12px 22px;display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between}
+header h1{font-size:1.1rem;margin:0;font-weight:600}
+header p{margin:2px 0 0;font-size:.8rem;color:#a9bcc7}
+.conn{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:.85rem}
+.conn input{font:inherit;padding:6px 9px;border:1px solid #3c5565;background:#1b3342;color:#fff;border-radius:4px;width:200px}
+.conn button{font:inherit;font-weight:500;cursor:pointer;border-radius:4px;padding:6px 13px;border:0;background:#fff;color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid #f0b429;outline-offset:2px}
+main{max-width:1240px;margin:0 auto;padding:18px 18px 36px;display:grid;gap:16px;grid-template-columns:repeat(12,1fr)}
+section{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px}
+h2{font-size:.95rem;font-weight:600;margin:0 0 10px}
+.s12{grid-column:span 12}.s7{grid-column:span 7}.s5{grid-column:span 5}.s6{grid-column:span 6}.s4{grid-column:span 4}.s8{grid-column:span 8}
+.health{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:4px 11px;border-radius:999px;font-size:.84rem;background:#e3e9ed;color:#3e535f}
+.chip b{font-weight:600;margin-right:5px}
+.chip.ok{background:#d9f0e5;color:var(--ok)}.chip.bad{background:#fbe3e0;color:var(--crit)}.chip.wait{background:#fbefd2;color:#7a5000}
+#alerts{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:8px}
+#alerts li{padding:9px 12px;border-radius:4px;border-left:4px solid}
+#alerts li.crit{background:#fbe3e0;border-color:var(--crit)}
+#alerts li.warn{background:#fbefd2;border-color:var(--sun)}
+#alerts li.none{background:#d9f0e5;border-color:var(--ok);color:var(--ok);font-weight:500}
+.at{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.at b{font-weight:600}.at span{font-size:.8rem;color:var(--muted)}
+.ad{font-size:.86rem;margin-top:3px;word-break:break-word}
+.log{font-size:.8rem;color:var(--muted);max-height:130px;overflow:auto;border-top:1px solid var(--line);padding-top:6px}
+.log b{color:var(--ink);font-weight:500}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.tile{border:1px solid var(--line);border-radius:5px;padding:8px 11px}
+.k{font-size:.78rem;color:var(--muted)}.v{font-size:1.45rem;font-weight:600;line-height:1.25}.u{font-size:.82rem;font-weight:400;color:var(--muted);margin-left:3px}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:600;font-size:.9rem;background:#e3e9ed;color:#3e535f}
+.badge.run{background:#d9f0e5;color:var(--ok)}.badge.trip{background:#fbe3e0;color:var(--crit)}.badge.wait{background:#fbefd2;color:#7a5000}
+.ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.ph h2{margin:0}
+.tanks{display:flex;gap:14px;justify-content:space-around}.tank{text-align:center;flex:1}
+.tank svg{width:100%;max-width:120px;height:auto}.tank .pct{font-size:1.6rem;font-weight:600;line-height:1.1}.tank .sub{font-size:.78rem;color:var(--muted)}
+.chart{margin-bottom:10px}.chart .h{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted);margin-bottom:2px}
+.chart svg{width:100%;height:76px;background:#f5f8fa;border:1px solid var(--line);border-radius:4px;display:block}
+.sw{display:inline-block;width:10px;height:3px;margin:0 4px 0 10px;vertical-align:middle}
+.stale .data{opacity:.45}
+.note{font-size:.8rem;color:var(--muted);grid-column:span 12}
+@media(max-width:900px){.s7,.s5,.s6,.s4,.s8{grid-column:span 12}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Solar water pumping monitor</h1><p>Read-only view. This page only receives data and cannot control the plant.</p></div>
+  <div class="conn">
+    <label for="prefix">Topic name</label>
+    <input id="prefix" value="yourname/waterpump" spellcheck="false">
+    <button id="go">Connect</button>
+  </div>
+</header>
+<main id="main">
+  <section class="s12"><h2>System health</h2>
+    <div class="health">
+      <span class="chip wait" id="hB"></span><span class="chip wait" id="hG"></span>
+      <span class="chip wait" id="hL1"></span><span class="chip wait" id="hL2"></span>
+      <span class="chip wait" id="hP"></span><span class="chip wait" id="hF"></span>
+    </div>
+  </section>
+
+  <section class="s7"><h2>Alerts</h2>
+    <ul id="alerts"><li class="none">Waiting for data</li></ul>
+    <div class="log" id="log"><div>No events yet.</div></div>
+  </section>
+
+  <section class="s5 data"><h2>Solar and inverter</h2><div class="tiles" id="solar"></div></section>
+
+  <section class="s6 data"><div class="ph"><h2>Pump station 1 and feeder 1</h2><span class="badge" id="b1">--</span></div><div class="tiles" id="pf1"></div></section>
+  <section class="s6 data"><div class="ph"><h2>Pump station 2 and feeder 2</h2><span class="badge" id="b2">--</span></div><div class="tiles" id="pf2"></div></section>
+
+  <section class="s4 data"><h2>Pipeline</h2><div class="tiles" id="pipe"></div>
+    <h2 style="margin-top:14px">Tanks (25 m³ each)</h2><div class="tanks" id="tanks"></div></section>
+
+  <section class="s8 data"><h2>Trends (last 3 minutes)</h2>
+    <div class="chart"><div class="h"><span>Power (kW)</span><span><i class="sw" style="background:#c98200"></i>PV available<i class="sw" style="background:#14577d"></i>Inverter output</span></div><svg id="cP" viewBox="0 0 600 76" preserveAspectRatio="none"></svg></div>
+    <div class="chart"><div class="h"><span>Tank level (%)</span><span><i class="sw" style="background:#1f7fb5"></i>Tank 1<i class="sw" style="background:#1e8a5a"></i>Tank 2</span></div><svg id="cL" viewBox="0 0 600 76" preserveAspectRatio="none"></svg></div>
+    <div class="chart"><div class="h"><span>Pressure (bar)</span></div><svg id="cB" viewBox="0 0 600 76" preserveAspectRatio="none"></svg></div>
+    <div class="chart" style="margin:0"><div class="h"><span>Flow (m³/h)</span></div><svg id="cF" viewBox="0 0 600 76" preserveAspectRatio="none"></svg></div>
+  </section>
+  <p class="note" id="note"></p>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const BROKER = "wss://broker.hivemq.com:8884/mqtt", MAXPTS = 90, STALE_S = 8;
+  const H = { av: [], ac: [], l1: [], l2: [], p: [], f: [] };
+  let client = null, dataT = "", statT = "", last = null, lastMsg = 0, gate = "", seen = {};
+
+  const tiles = (id, items) => $(id).innerHTML = items.map(([i, l, u]) =>
+    `<div class="tile"><div class="k">${l}</div><div class="v"><span id="${i}">--</span><span class="u">${u}</span></div></div>`).join("");
+  tiles("solar", [["sun","Irradiance","W/m²"],["av","PV power available","kW"],["pvv","PV voltage","V"],["pvi","PV current","A"],["ac","Inverter output","kW"],["inv","Inverter",""]]);
+  tiles("pf1", [["k1","Pump power","kW"],["v1","Feeder voltage","V"],["i1","Feeder current","A"],["e1","Energy","kWh"]]);
+  tiles("pf2", [["k2","Pump power","kW"],["v2","Feeder voltage","V"],["i2","Feeder current","A"],["e2","Energy","kWh"]]);
+  tiles("pipe", [["pr","Pressure","bar"],["fl","Flow","m³/h"]]);
+  const tankSvg = n => `<div class="tank"><div class="k">Tank ${n}</div>
+    <svg viewBox="0 0 130 210"><rect id="w${n}" x="20" y="190" width="90" height="0" fill="#1f7fb5"/>
+    <rect x="20" y="10" width="90" height="180" fill="none" stroke="#12232e" stroke-width="3" rx="3"/>
+    <line x1="14" x2="116" y1="154" y2="154" stroke="#c98200" stroke-dasharray="4 3"/>
+    <line x1="14" x2="116" y1="28" y2="28" stroke="#c98200" stroke-dasharray="4 3"/>
+    <line x1="14" x2="116" y1="19" y2="19" stroke="#c8352b" stroke-dasharray="4 3"/></svg>
+    <div class="pct" id="t${n}">--</div><div class="sub" id="m${n}">-- m³</div></div>`;
+  $("tanks").innerHTML = tankSvg(1) + tankSvg(2);
+
+  try { const s = localStorage.getItem("pump_prefix"); if (s) $("prefix").value = s; } catch (e) {}
+  const set = (id, v) => $(id).textContent = v;
+  const chip = (id, label, cls, text) => { $(id).className = "chip " + cls; $(id).innerHTML = `<b>${label}</b>${text}`; };
+  const esc = s => String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+  const clock = () => new Date().toLocaleTimeString();
+  const log = t => { const l = $("log"); if (l.firstChild && /^No events/.test(l.firstChild.textContent)) l.innerHTML = "";
+    const d = document.createElement("div"); d.innerHTML = `<b>${clock()}</b> ${esc(t)}`; l.insertBefore(d, l.firstChild); while (l.children.length > 40) l.removeChild(l.lastChild); };
+
+  function connect() {
+    const p = $("prefix").value.trim().replace(/^\/+|\/+$/g, "");
+    if (!p) return;
+    try { localStorage.setItem("pump_prefix", p); } catch (e) {}
+    dataT = p + "/data"; statT = p + "/status";
+    $("note").textContent = "Subscribed to " + dataT + " and " + statT + ". Nothing is ever published by this page.";
+    if (client) client.end(true);
+    client = mqtt.connect(BROKER, { clientId: "mon-" + Math.random().toString(16).slice(2, 10), reconnectPeriod: 3000 });
+    client.on("connect", () => { client.subscribe([dataT, statT]); log("Connected to broker"); view(); });
+    client.on("close", view);
+    client.on("message", (t, m) => {
+      const s = m.toString();
+      if (t === statT) { gate = s; view(); return; }
+      try { onData(JSON.parse(s)); } catch (e) {}
+    });
+  }
+
+  function onData(d) {
+    last = d; lastMsg = Date.now();
+    set("sun", d.sun); set("av", d.avail); set("pvv", d.pvv); set("pvi", d.pvi); set("ac", d.ackw);
+    set("inv", { RUNNING: "Running", IDLE: "Ready, pumps off", STANDBY: "Standby, low sun" }[d.inv] || d.inv);
+    [1, 2].forEach(n => { const p = d["p" + n], b = $("b" + n);
+      b.textContent = { RUN: "Running", STOP: "Stopped", TRIP: "Tripped", NOSUN: "Waiting for sun" }[p.st];
+      b.className = "badge " + ({ RUN: "run", TRIP: "trip", NOSUN: "wait" }[p.st] || "");
+      set("k" + n, p.kw); set("v" + n, p.v); set("i" + n, p.i); set("e" + n, p.kwh); });
+    set("pr", d.sens.p ? d.press : "Fault"); set("fl", d.sens.f ? d.flow : "Fault");
+    tank(1, d.l1, d.sens.l1); tank(2, d.l2, d.sens.l2);
+    push("av", d.avail); push("ac", d.ackw); push("l1", d.l1); push("l2", d.l2); push("p", d.press); push("f", d.flow);
+    draw("cP", [["av", "#c98200"], ["ac", "#14577d"]], 12); draw("cL", [["l1", "#1f7fb5"], ["l2", "#1e8a5a"]], 100);
+    draw("cB", [["p", "#c98200"]], 10); draw("cF", [["f", "#14577d"]], 15);
+    view();
+  }
+
+  function tank(n, pct, healthy) {
+    const w = $("w" + n);
+    if (!healthy) { w.setAttribute("height", 0); set("t" + n, "Sensor fault"); set("m" + n, "no valid signal"); return; }
+    const h = 180 * Math.max(0, Math.min(100, pct)) / 100;
+    w.setAttribute("y", 190 - h); w.setAttribute("height", h);
+    w.setAttribute("fill", pct > 95 ? "#c8352b" : (pct > 90 || pct < 20) ? "#c98200" : "#1f7fb5");
+    set("t" + n, pct.toFixed(0) + "%"); set("m" + n, (pct * .25).toFixed(1) + " m³ of 25 m³");
+  }
+  const push = (k, v) => { H[k].push(v); if (H[k].length > MAXPTS) H[k].shift(); };
+  function draw(id, series, max) {
+    let o = ""; for (let g = 1; g < 4; g++) o += `<line x1="0" x2="600" y1="${76 * g / 4}" y2="${76 * g / 4}" stroke="#dfe7ec"/>`;
+    series.forEach(([k, c]) => { if (H[k].length < 2) return;
+      o += `<polyline fill="none" stroke="${c}" stroke-width="2" vector-effect="non-scaling-stroke" points="` +
+        H[k].map((v, i) => (600 * i / (MAXPTS - 1)).toFixed(1) + "," + (72 - 68 * Math.max(0, Math.min(max, v)) / max).toFixed(1)).join(" ") + `"/>`; });
+    $(id).innerHTML = o;
+  }
+
+  // Builds the alert list (ESP32 alerts plus a dashboard-side "lost communications" alert) and the health chips
+  function view() {
+    const up = client && client.connected, age = lastMsg ? (Date.now() - lastMsg) / 1000 : 0;
+    const lost = lastMsg && (!up || age > STALE_S || gate === "offline");
+    $("main").classList.toggle("stale", !!lost);
+    chip("hB", "Broker", up ? "ok" : "bad", up ? "connected" : "not connected");
+    chip("hG", "Gateway (ESP32)", !lastMsg ? "wait" : lost ? "bad" : "ok", !lastMsg ? "waiting for data" : lost ? "offline" : "online");
+    [["hL1", "Tank 1 sensor", "l1"], ["hL2", "Tank 2 sensor", "l2"], ["hP", "Pressure sensor", "p"], ["hF", "Flow sensor", "f"]].forEach(([id, l, k]) => {
+      if (!last || lost) chip(id, l, "wait", last ? "unknown" : "waiting"); else chip(id, l, last.sens[k] ? "ok" : "bad", last.sens[k] ? "online" : "fault"); });
+
+    const list = [];
+    if (lost) {
+      const why = !up ? "Dashboard lost its connection to the MQTT broker." : gate === "offline" ? "Broker reports the gateway is offline." : `No data from the gateway for ${Math.round(age)} s.`;
+      list.push({ n: "Lost communications", s: "C", act: true, d: `${why} Last readings: T1 ${last.l1}%, T2 ${last.l2}%, ${last.press} bar, ${last.flow} m³/h, sun ${last.sun} W/m², P1 ${last.p1.st}, P2 ${last.p2.st}.` });
+    }
+    if (last) (last.alarms || []).forEach(a => list.push(a));
+    const names = new Set(list.map(a => a.n));
+    list.forEach(a => { if (!seen[a.n]) { seen[a.n] = clock(); log("Raised: " + a.n + " - " + a.d); } });
+    Object.keys(seen).forEach(n => { if (!names.has(n)) { delete seen[n]; log("Cleared: " + n); } });
+    $("alerts").innerHTML = list.length ? list.map(a => `<li class="${a.s === "C" ? "crit" : "warn"}"><div class="at"><b>${esc(a.n)}</b>
+      <span>${a.act ? "Active" : "Condition cleared, waiting for local reset"}, first seen ${seen[a.n]}</span></div><div class="ad">${esc(a.d)}</div></li>`).join("")
+      : `<li class="none">${last ? "No active alerts" : "Waiting for data"}</li>`;
+  }
+
+  $("go").onclick = connect;
+  $("prefix").addEventListener("keydown", e => { if (e.key === "Enter") connect(); });
+  setInterval(view, 1000);
+  view();
+})();
+</script>
+</body>
+</html>
