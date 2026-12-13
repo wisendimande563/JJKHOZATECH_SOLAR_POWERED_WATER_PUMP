@@ -1,0 +1,390 @@
+{
+  "version": 1,
+  "author": "Solar water pumping station supervisory simulation",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot_l1",
+      "top": -150,
+      "left": 200,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot_l2",
+      "top": -150,
+      "left": 310,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot_press",
+      "top": -150,
+      "left": 420,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot_flow",
+      "top": -150,
+      "left": 530,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot_sun",
+      "top": -150,
+      "left": 640,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn_trip1",
+      "top": 150,
+      "left": 220,
+      "attrs": {
+        "color": "red"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn_trip2",
+      "top": 150,
+      "left": 300,
+      "attrs": {
+        "color": "red"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn_reset",
+      "top": 150,
+      "left": 380,
+      "attrs": {
+        "color": "blue"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_p1",
+      "top": 150,
+      "left": 470,
+      "attrs": {
+        "color": "green"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_p1",
+      "top": 215,
+      "left": 450,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_p2",
+      "top": 150,
+      "left": 550,
+      "attrs": {
+        "color": "green"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_p2",
+      "top": 215,
+      "left": 530,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_alarm",
+      "top": 150,
+      "left": 630,
+      "attrs": {
+        "color": "red"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_alarm",
+      "top": 215,
+      "left": 610,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-buzzer",
+      "id": "buzzer",
+      "top": 150,
+      "left": 710,
+      "attrs": {
+        "volume": "0.1"
+      }
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot_demand",
+      "top": -150,
+      "left": 750,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-slide-switch",
+      "id": "sw_mode",
+      "top": 150,
+      "left": 800,
+      "attrs": {}
+    }
+  ],
+  "connections": [
+    [
+      "esp:TX",
+      "$serialMonitor:RX",
+      "",
+      []
+    ],
+    [
+      "esp:RX",
+      "$serialMonitor:TX",
+      "",
+      []
+    ],
+    [
+      "pot_l1:VCC",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "pot_l1:GND",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "pot_l1:SIG",
+      "esp:34",
+      "green",
+      []
+    ],
+    [
+      "pot_l2:VCC",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "pot_l2:GND",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "pot_l2:SIG",
+      "esp:35",
+      "green",
+      []
+    ],
+    [
+      "pot_press:VCC",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "pot_press:GND",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "pot_press:SIG",
+      "esp:32",
+      "orange",
+      []
+    ],
+    [
+      "pot_flow:VCC",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "pot_flow:GND",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "pot_flow:SIG",
+      "esp:33",
+      "blue",
+      []
+    ],
+    [
+      "pot_sun:VCC",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "pot_sun:GND",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "pot_sun:SIG",
+      "esp:VP",
+      "gold",
+      []
+    ],
+    [
+      "btn_trip1:1.l",
+      "esp:27",
+      "purple",
+      []
+    ],
+    [
+      "btn_trip1:2.l",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "btn_trip2:1.l",
+      "esp:13",
+      "purple",
+      []
+    ],
+    [
+      "btn_trip2:2.l",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "btn_reset:1.l",
+      "esp:17",
+      "cyan",
+      []
+    ],
+    [
+      "btn_reset:2.l",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "esp:26",
+      "r_p1:1",
+      "green",
+      []
+    ],
+    [
+      "r_p1:2",
+      "led_p1:A",
+      "green",
+      []
+    ],
+    [
+      "led_p1:C",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "esp:16",
+      "r_p2:1",
+      "green",
+      []
+    ],
+    [
+      "r_p2:2",
+      "led_p2:A",
+      "green",
+      []
+    ],
+    [
+      "led_p2:C",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "esp:25",
+      "r_alarm:1",
+      "red",
+      []
+    ],
+    [
+      "r_alarm:2",
+      "led_alarm:A",
+      "red",
+      []
+    ],
+    [
+      "led_alarm:C",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "esp:14",
+      "buzzer:2",
+      "yellow",
+      []
+    ],
+    [
+      "buzzer:1",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "pot_demand:VCC",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "pot_demand:GND",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "pot_demand:SIG",
+      "esp:VN",
+      "brown",
+      []
+    ],
+    [
+      "sw_mode:2",
+      "esp:18",
+      "magenta",
+      []
+    ],
+    [
+      "sw_mode:3",
+      "esp:GND.2",
+      "black",
+      []
+    ]
+  ],
+  "dependencies": {}
+}
